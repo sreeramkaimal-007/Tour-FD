@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FlightTakeoff
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
@@ -59,7 +60,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import com.example.data.local.TourEntity
+import com.example.ui.components.AddFamilyDialog
 import com.example.ui.components.CreateTourDialog
 import com.example.ui.components.parseHexColor
 import com.example.ui.viewmodel.AppScreen
@@ -79,9 +83,11 @@ fun HomeScreen(
     val isSubscribed by viewModel.isSubscribed.collectAsState()
     val subscriptionPlan by viewModel.subscriptionPlan.collectAsState()
     val showSubscriptionPaywall by viewModel.showSubscriptionPaywall.collectAsState()
+    val context = LocalContext.current
     var showCreateDialog by remember { mutableStateOf(false) }
     var showSupabaseDialog by remember { mutableStateOf(false) }
     var tourToDelete by remember { mutableStateOf<TourEntity?>(null) }
+    var tourForAddFamily by remember { mutableStateOf<TourEntity?>(null) }
 
     val displayedTours = remember(tours, currentUser) {
         val userLoginId = currentUser?.loginId?.trim()
@@ -279,6 +285,7 @@ fun HomeScreen(
                         tour = tour,
                         isOwner = isOwner,
                         onDelete = { tourToDelete = tour },
+                        onAddFamily = { tourForAddFamily = tour },
                         onClick = {
                             viewModel.navigateTo(AppScreen.TourDetail(tour.id))
                         }
@@ -345,6 +352,24 @@ fun HomeScreen(
         )
     }
 
+    tourForAddFamily?.let { tour ->
+        AddFamilyDialog(
+            onDismiss = { tourForAddFamily = null },
+            onConfirm = { name, note, weight, colorHex, familyMembersText ->
+                viewModel.addFamilyAccount(
+                    tourId = tour.id,
+                    name = name,
+                    familyNote = note,
+                    weight = weight,
+                    avatarColorHex = colorHex,
+                    familyMembersText = familyMembersText
+                )
+                tourForAddFamily = null
+                Toast.makeText(context, "$name added to '${tour.title}'!", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
     if (showSubscriptionPaywall) {
         com.example.ui.components.SubscriptionPaywallDialog(
             onDismiss = { viewModel.triggerPaywall(false) },
@@ -368,6 +393,7 @@ fun TourItemCard(
     onClick: () -> Unit,
     isOwner: Boolean = false,
     onDelete: (() -> Unit)? = null,
+    onAddFamily: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val themeColor = parseHexColor(tour.themeColorHex)
@@ -448,16 +474,46 @@ fun TourItemCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "${tour.currencySymbol}${String.format(Locale.getDefault(), "%.0f", tour.budget)}",
+                        if (tour.budget > 0) "${tour.currencySymbol}${String.format(Locale.getDefault(), "%.0f", tour.budget)}" else "No Budget Set",
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        color = if (tour.budget > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (onAddFamily != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier
+                                .clickable { onAddFamily() }
+                                .testTag("tour_card_add_family_${tour.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.GroupAdd,
+                                    contentDescription = "Add Family",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = "+ Family",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
+
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (tour.isSettled) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.primaryContainer
+                        color = if (tour.isSettled) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

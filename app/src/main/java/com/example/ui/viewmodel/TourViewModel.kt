@@ -669,6 +669,44 @@ class TourViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * Updates an existing tour's title, destination, budget, currency, or theme color.
+     */
+    fun updateTour(
+        tourId: String,
+        title: String,
+        destination: String,
+        budget: Double,
+        currencySymbol: String,
+        themeColorHex: String
+    ) {
+        viewModelScope.launch {
+            val existing = repository.getTourById(tourId) ?: return@launch
+            val cleanBudget = if (budget < 0.0) 0.0 else budget
+            val updated = existing.copy(
+                title = title.ifBlank { existing.title },
+                destination = destination.ifBlank { existing.destination },
+                budget = cleanBudget,
+                currencySymbol = currencySymbol.ifBlank { existing.currencySymbol },
+                themeColorHex = themeColorHex.ifBlank { existing.themeColorHex }
+            )
+            repository.updateTour(updated)
+            persistentStorage?.saveTour(updated)
+            supabaseService.syncTour(
+                tourId = updated.id,
+                userId = updated.userId,
+                title = updated.title,
+                destination = updated.destination,
+                startDate = updated.startDate,
+                endDate = updated.endDate,
+                currencySymbol = updated.currencySymbol,
+                budget = updated.budget,
+                themeColorHex = updated.themeColorHex,
+                isSettled = updated.isSettled
+            )
+        }
+    }
+
+    /**
      * Adds a new Family / Group Account.
      * Always persists member to Room DB, local persistent storage, and Supabase.
      */

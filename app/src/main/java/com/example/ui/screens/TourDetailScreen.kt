@@ -137,6 +137,7 @@ fun TourDetailScreen(
     var showSupabaseDialog by remember { mutableStateOf(false) }
     var showAlgorithmInfoDialog by remember { mutableStateOf(false) }
     var memberToDeleteConfirm by remember { mutableStateOf<MemberEntity?>(null) }
+    var showEditTourDialog by remember { mutableStateOf(false) }
 
     // Intercept hardware and gesture back navigation
     BackHandler {
@@ -186,6 +187,16 @@ fun TourDetailScreen(
                 },
                 actions = {
                     IconButton(
+                        onClick = { showAddMemberDialog = true },
+                        modifier = Modifier.testTag("top_bar_add_family_btn")
+                    ) {
+                        Icon(
+                            Icons.Default.GroupAdd,
+                            contentDescription = "Add Family",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
                         onClick = {
                             val report = viewModel.getShareableReportText()
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -217,6 +228,14 @@ fun TourDetailScreen(
                             onClick = {
                                 showMenu = false
                                 showProExportDialog = true
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Edit Tour & Budget") },
+                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            onClick = {
+                                showMenu = false
+                                showEditTourDialog = true
                             }
                         )
                         DropdownMenuItem(
@@ -315,34 +334,70 @@ fun TourDetailScreen(
                             )
                         }
 
-                        Column(horizontalAlignment = Alignment.End) {
-                            Surface(
-                                onClick = { showAllMembersDialog = true },
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                Surface(
+                                    onClick = { showAllMembersDialog = true },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                    modifier = Modifier.testTag("view_all_accounts_btn")
                                 ) {
-                                    Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        "${members.size} Accounts • View All",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.Group, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            "${members.size} Accounts",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    onClick = { showAddMemberDialog = true },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.testTag("tiny_add_family_btn")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.GroupAdd, contentDescription = "Add Family", modifier = Modifier.size(13.dp), tint = Color.White)
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text(
+                                            "+ Family",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                    }
                                 }
                             }
                             if (currentTour.budget > 0) {
                                 val remaining = currentTour.budget - totalSpent
                                 Text(
-                                    text = if (remaining >= 0) "Budget left: $currency${String.format(Locale.getDefault(), "%.0f", remaining)}"
-                                    else "Over budget by $currency${String.format(Locale.getDefault(), "%.0f", abs(remaining))}",
+                                    text = if (remaining >= 0) "Budget left: $currency${String.format(Locale.getDefault(), "%.0f", remaining)} • Tap to edit"
+                                    else "Over budget by $currency${String.format(Locale.getDefault(), "%.0f", abs(remaining))} • Tap to edit",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (remaining >= 0) Color(0xFF2E7D32) else Color(0xFFD32F2F),
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.clickable { showEditTourDialog = true }
+                                )
+                            } else {
+                                Text(
+                                    text = "No budget limit set • Tap to add",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.clickable { showEditTourDialog = true }
                                 )
                             }
                         }
@@ -395,7 +450,8 @@ fun TourDetailScreen(
                     selectedFilter = selectedCategoryFilter,
                     onSelectFilter = { viewModel.selectCategoryFilter(it) },
                     onDeleteExpense = { viewModel.deleteExpense(it) },
-                    onAddExpenseClick = { showAddExpenseDialog = true }
+                    onAddExpenseClick = { showAddExpenseDialog = true },
+                    onAddMemberClick = { showAddMemberDialog = true }
                 )
                 1 -> BalancesTabContent(
                     balances = balances,
@@ -435,7 +491,8 @@ fun TourDetailScreen(
             tourTitle = currentTour.title,
             members = members,
             onDismiss = { showAllMembersDialog = false },
-            onManageMember = { memberToManage = it }
+            onManageMember = { memberToManage = it },
+            onAddFamily = { showAddMemberDialog = true }
         )
     }
 
@@ -733,6 +790,19 @@ fun TourDetailScreen(
             }
         )
     }
+
+    if (showEditTourDialog) {
+        com.example.ui.components.EditTourBudgetDialog(
+            tour = currentTour,
+            onDismiss = { showEditTourDialog = false },
+            onSave = { title, dest, budget, curr, colorHex ->
+                viewModel.updateTour(currentTour.id, title, dest, budget, curr, colorHex)
+                showEditTourDialog = false
+                val msg = if (budget <= 0.0) "Budget deleted / removed!" else "Budget updated to $curr${String.format(Locale.getDefault(), "%.0f", budget)}"
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
 }
 
 @Composable
@@ -743,7 +813,8 @@ fun ExpensesTabContent(
     selectedFilter: String?,
     onSelectFilter: (String?) -> Unit,
     onDeleteExpense: (ExpenseEntity) -> Unit,
-    onAddExpenseClick: () -> Unit
+    onAddExpenseClick: () -> Unit,
+    onAddMemberClick: () -> Unit
 ) {
     val memberMap = members.associateBy { it.id }
     val filteredExpenses = if (selectedFilter == null) expenses else expenses.filter { it.category == selectedFilter }
@@ -825,8 +896,18 @@ fun ExpensesTabContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
-                    Button(onClick = onAddExpenseClick) {
-                        Text("Add First Expense")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onAddMemberClick,
+                            modifier = Modifier.testTag("empty_expenses_add_family_btn")
+                        ) {
+                            Icon(Icons.Default.GroupAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("+ Add Family")
+                        }
+                        Button(onClick = onAddExpenseClick) {
+                            Text("Add First Expense")
+                        }
                     }
                 }
             }

@@ -36,8 +36,10 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -158,7 +160,7 @@ fun CreateTourDialog(
     var currencySymbol by remember { mutableStateOf("$") }
     var customCurrencyInput by remember { mutableStateOf("") }
     var currencyDropdownExpanded by remember { mutableStateOf(false) }
-    var budgetStr by remember { mutableStateOf("1500") }
+    var budgetStr by remember { mutableStateOf("") }
     var selectedThemeColor by remember { mutableStateOf("#0D5C75") }
 
     // Organizer (Profile Owner) setup: Solo Member vs Family
@@ -311,8 +313,16 @@ fun CreateTourDialog(
                 OutlinedTextField(
                     value = budgetStr,
                     onValueChange = { budgetStr = it },
-                    label = { Text("Estimated Budget ($currencySymbol)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    label = { Text("Estimated Budget ($currencySymbol) - Optional") },
+                    placeholder = { Text("Leave blank or 0 for no budget limit") },
+                    trailingIcon = {
+                        if (budgetStr.isNotBlank()) {
+                            IconButton(onClick = { budgetStr = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Clear/Delete budget")
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -912,7 +922,10 @@ fun CreateTourDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val budget = budgetStr.toDoubleOrNull() ?: 1500.0
+                    val cleanBudgetStr = budgetStr.trim()
+                        .replace("x", "", ignoreCase = true)
+                        .replace(",", ".")
+                    val budget = cleanBudgetStr.toDoubleOrNull() ?: 0.0
                     val now = System.currentTimeMillis()
                     val autoWeight = (organizerAdultsCount * 1.0f) + (organizerKidsCount * 0.5f)
                     val finalOrgWeight = if (organizerIsFamily) {
@@ -945,6 +958,106 @@ fun CreateTourDialog(
                 modifier = Modifier.testTag("confirm_create_tour_btn")
             ) {
                 Text("Create Tour")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+fun EditTourBudgetDialog(
+    tour: com.example.data.local.TourEntity,
+    onDismiss: () -> Unit,
+    onSave: (title: String, destination: String, budget: Double, currency: String, themeColorHex: String) -> Unit
+) {
+    var title by remember(tour.id) { mutableStateOf(tour.title) }
+    var destination by remember(tour.id) { mutableStateOf(tour.destination) }
+    var budgetStr by remember(tour.id, tour.budget) {
+        val initial = if (tour.budget > 0.0) {
+            if (tour.budget % 1.0 == 0.0) tour.budget.toLong().toString() else tour.budget.toString()
+        } else {
+            ""
+        }
+        mutableStateOf(initial)
+    }
+    var currencySymbol by remember(tour.id) { mutableStateOf(tour.currencySymbol) }
+    var selectedColor by remember(tour.id) { mutableStateOf(tour.themeColorHex) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Edit Tour & Budget", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Tour Title") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = destination,
+                    onValueChange = { destination = it },
+                    label = { Text("Destination") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = budgetStr,
+                    onValueChange = { budgetStr = it },
+                    label = { Text("Planned Budget ($currencySymbol)") },
+                    placeholder = { Text("Leave blank or 0 to delete/remove budget") },
+                    supportingText = {
+                        Text(
+                            if (budgetStr.isBlank() || budgetStr.trim() == "0") "💡 Budget is deleted / removed. No spending limit enforced."
+                            else "💡 Setting a budget shows progress and remaining balance."
+                        )
+                    },
+                    trailingIcon = {
+                        if (budgetStr.isNotBlank()) {
+                            IconButton(onClick = { budgetStr = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Clear / Delete budget")
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val cleanBudget = budgetStr.trim()
+                        .replace("x", "", ignoreCase = true)
+                        .replace(",", ".")
+                        .toDoubleOrNull() ?: 0.0
+                    onSave(
+                        title.trim().ifBlank { tour.title },
+                        destination.trim().ifBlank { tour.destination },
+                        cleanBudget.coerceAtLeast(0.0),
+                        currencySymbol,
+                        selectedColor
+                    )
+                }
+            ) {
+                Text("Save Changes")
             }
         },
         dismissButton = {
@@ -2630,22 +2743,50 @@ fun ViewTourMembersDialog(
     tourTitle: String,
     members: List<MemberEntity>,
     onDismiss: () -> Unit,
-    onManageMember: (MemberEntity) -> Unit
+    onManageMember: (MemberEntity) -> Unit,
+    onAddFamily: (() -> Unit)? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Group,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Column {
-                    Text("Tour Members & Families", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(tourTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                    Icon(
+                        imageVector = Icons.Default.Group,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text("Tour Members & Families", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(tourTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (onAddFamily != null) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clickable {
+                                onDismiss()
+                                onAddFamily()
+                            }
+                            .testTag("dialog_tiny_add_family_btn")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color.White)
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text("+ Family", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
                 }
             }
         },
@@ -2746,9 +2887,30 @@ fun ViewTourMembersDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
-                Text("Close")
+            if (onAddFamily != null) {
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onAddFamily()
+                    },
+                    modifier = Modifier.testTag("dialog_add_family_confirm_btn")
+                ) {
+                    Icon(Icons.Default.GroupAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Add New Family")
+                }
+            } else {
+                Button(onClick = onDismiss) {
+                    Text("Close")
+                }
             }
-        }
+        },
+        dismissButton = if (onAddFamily != null) {
+            {
+                TextButton(onClick = onDismiss) {
+                    Text("Close")
+                }
+            }
+        } else null
     )
 }
