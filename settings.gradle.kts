@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "YIGRO"
+rootProject.name = "Tour FD"
 
 include(":app")

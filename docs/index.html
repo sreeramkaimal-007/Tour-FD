@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tour FD — Group Trip Expense &amp; Settlement App</title>
+  <meta name="description" content="Tour FD helps friends, couples, and families track shared trip expenses with custom family weights, multi-currency budgets, and instant debt-minimized settlements." />
+  <link rel="icon" type="image/png" href="assets/yigro-logo.png" />
+  <style>
+    :root {
+      --primary: #6A54FA;
+      --primary-dark: #4935B6;
+      --primary-soft: #ECE8FE;
+      --gold: #F5B82E;
+      --gold-soft: #FEF5D9;
+      --emerald: #10B981;
+      --bg: #FAF9FE;
+      --surface: #FFFFFF;
+      --text: #181724;
+      --muted: #625C78;
+      --border: #DCD7EE;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --primary: #816FFA;
+        --primary-dark: #6A54FA;
+        --primary-soft: #242236;
+        --bg: #111019;
+        --surface: #181724;
+        --text: #F4F3FA;
+        --muted: #A9A4BF;
+        --border: #3F3C57;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: var(--text);
+    }
+
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      padding: 2px;
+      box-shadow: 0 2px 8px rgba(106, 84, 250, 0.2);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .hero {
+      padding: 64px 0 48px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      line-height: 1.15;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .hero p {
+      max-width: 640px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .section {
+      padding: 36px 0 56px;
+    }
+
+    .section-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .card h3 {
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .meta-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="./">
+        <img src="assets/yigro-logo.png" alt="Tour FD App Logo" />
+        <span>Tour FD</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="account-deletion.html">Delete Account</a>
+        <a href="mailto:macrajsreekumar@gmail.com">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="badge">Android App &bull; com.macrajsreekumar.yigro</span>
+      <h1>Fair Group Trip Expenses &amp; Effortless Settlements</h1>
+      <p>
+        Tour FD makes travel budgeting simple for solo travelers, couples, and families.
+        Track trip spending offline or synced in the cloud, split bills by family weight,
+        and settle up in the fewest possible transfers.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="privacy-policy.html">Privacy Policy</a>
+        <a class="btn btn-secondary" href="account-deletion.html">Account &amp; Data Deletion</a>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <h2 class="section-title">Why Travelers Choose Tour FD</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Family &amp; Custom Weight Splits</h3>
+          <p>Assign proportional shares (1.0x solo, 2.0x couple, 2.5x family with kids) so shared hotels, taxis, and meals divide fairly without creating extra dummy accounts.</p>
+        </article>
+        <article class="card">
+          <h3>Smart Debt Minimizer</h3>
+          <p>Automatically calculates net positions across the entire group and simplifies complex cross-debts into the minimum number of direct settlements.</p>
+        </article>
+        <article class="card">
+          <h3>Flexible Trip Budgets</h3>
+          <p>Set optional multi-currency budgets per trip, track remaining spending at a glance, or delete the budget anytime for open-ended travel.</p>
+        </article>
+        <article class="card">
+          <h3>Offline-First &amp; Cloud Sync</h3>
+          <p>Works reliably on flights and remote routes using local device storage, with optional account sync to back up trips across devices.</p>
+        </article>
+        <article class="card">
+          <h3>One-Tap Settlement Sharing</h3>
+          <p>Copy clean, itemized settlement summaries straight to WhatsApp, email, or your group chat in seconds.</p>
+        </article>
+        <article class="card">
+          <h3>Minimal Permissions</h3>
+          <p>Built with privacy first. Tour FD never requests access to your location, contacts, camera, microphone, or personal files.</p>
+        </article>
+      </div>
+
+      <div class="meta-box">
+        <div>
+          <strong>Developer Support &amp; Play Store Compliance</strong>
+          <p style="color: var(--muted); font-size: 0.92rem; margin-top: 4px;">
+            Package ID: <code>com.macrajsreekumar.yigro</code> &bull; Contact: <a href="mailto:macrajsreekumar@gmail.com">macrajsreekumar@gmail.com</a>
+          </p>
+        </div>
+        <a class="btn btn-secondary" href="privacy-policy.html">View Privacy Policy &rarr;</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Tour FD. All rights reserved.</span>
+      <div style="display: flex; gap: 18px;">
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="account-deletion.html">Account Deletion</a>
+        <a href="mailto:macrajsreekumar@gmail.com">Contact</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

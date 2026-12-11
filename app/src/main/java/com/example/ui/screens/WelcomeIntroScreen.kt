@@ -146,7 +146,7 @@ fun WelcomeIntroScreen(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_tour_fd_logo),
-                        contentDescription = "YIGRO Logo",
+                        contentDescription = "Tour FD Logo",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
@@ -162,7 +162,7 @@ fun WelcomeIntroScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "YIGRO",
+                            text = "Tour FD",
                             fontSize = 32.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White,
